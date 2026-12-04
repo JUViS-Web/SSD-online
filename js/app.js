@@ -1,5 +1,5 @@
 import { initializeAuth, logoutAuth, refreshAuthSession } from "./auth.js?v=20261204-3";
-import { openProtocolForm } from "./protocol.js?v=20261204-4";
+import { openProtocolForm } from "./protocol.js?v=20261204-5";
 
 const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
