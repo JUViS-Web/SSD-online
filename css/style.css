@@ -168,3 +168,39 @@ button:disabled {
     opacity: 0.6;
     cursor: wait;
 }
+
+
+/* PIN-Anmeldung */
+#adminLoginPin {
+    max-width: 260px;
+    min-height: 60px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 12px;
+    text-align: center;
+}
+
+.dashboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.dashboard-heading h2 {
+    margin-bottom: 4px;
+}
+
+.dashboard-heading .form-note {
+    margin: 0;
+}
+
+button.secondary-button {
+    width: auto;
+    min-height: 42px;
+    margin: 0;
+    padding: 10px 15px;
+    background: #eceef2;
+    color: #30343b;
+    font-size: 14px;
+}
