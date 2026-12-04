@@ -127,6 +127,16 @@ export async function initializeAuth(container, onAuthenticated) {
     renderLoginForm(container, onAuthenticated);
 }
 
+export async function refreshAuthSession() {
+    const token = sessionStorage.getItem(SESSION_KEY);
+    if (!token) throw new Error("SESSION_INVALID");
+    const result = await callAuth({
+        action: "validate_session",
+        session_token: token
+    });
+    return result.member;
+}
+
 export async function logoutAuth() {
     const token = sessionStorage.getItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
