@@ -1,3 +1,5 @@
+import { exportProtocolAsPDF } from "./pdf.js";
+
 export function createProtocolForm(container) {
     container.innerHTML = `
         <h2>Neues Einsatzprotokoll</h2>
@@ -31,8 +33,19 @@ export function createProtocolForm(container) {
             <label for="helpers">Eingesetzte SSD-Mitglieder</label>
             <input type="text" id="helpers" name="helpers" required>
 
-            <button type="submit">Protokoll speichern</button>
+            <button type="submit">Protokoll als PDF ausgeben</button>
 
         </form>
     `;
+
+    const form = container.querySelector("#protocolForm");
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const protocol = Object.fromEntries(formData.entries());
+
+        exportProtocolAsPDF(protocol);
+    });
 }
