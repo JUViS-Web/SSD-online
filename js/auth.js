@@ -39,46 +39,90 @@ async function callAuth(payload) {
 
 function renderLoginForm(container, onAuthenticated) {
     container.innerHTML = `
-        <div class="form-header">
-            <h2>Anmeldung</h2>
-            <p>Gib deine vierstellige Administrator-PIN ein.</p>
-        </div>
+        <div class="pin-login">
+            <div class="pin-login-heading">
+                <div class="pin-shield" aria-hidden="true">+</div>
+                <h2>Anmeldung</h2>
+                <p>Administrator-PIN eingeben</p>
+            </div>
 
-        <form id="adminLoginForm" autocomplete="off">
-            <label for="adminLoginPin">Administrator-PIN</label>
-            <input
-                id="adminLoginPin"
-                name="pin"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]{4}"
-                maxlength="4"
-                minlength="4"
-                autocomplete="off"
-                enterkeyhint="done"
-                aria-label="Vierstellige Administrator-PIN"
-                required
-            >
-            <p id="adminLoginStatus" class="status-message" role="status" aria-live="polite"></p>
-            <button id="adminLoginSubmit" type="submit">Anmelden</button>
-        </form>
-        <p class="form-note">Der Zugang ist geschützt. Nach fünf falschen Eingaben wird die Anmeldung für 15 Minuten gesperrt.</p>
+            <form id="adminLoginForm" autocomplete="off">
+                <div class="pin-display" aria-label="PIN-Eingabe">
+                    <span class="pin-dot" data-pin-slot="0"></span>
+                    <span class="pin-dot" data-pin-slot="1"></span>
+                    <span class="pin-dot" data-pin-slot="2"></span>
+                    <span class="pin-dot" data-pin-slot="3"></span>
+                </div>
+                <input id="adminLoginPin" name="pin" type="text"
+                    inputmode="none" autocomplete="off" readonly
+                    aria-label="Vierstellige PIN" tabindex="-1">
+
+                <div class="pin-keypad" aria-label="Zifferntastatur">
+                    <button type="button" class="pin-key" data-digit="1">1</button>
+                    <button type="button" class="pin-key" data-digit="2">2</button>
+                    <button type="button" class="pin-key" data-digit="3">3</button>
+                    <button type="button" class="pin-key" data-digit="4">4</button>
+                    <button type="button" class="pin-key" data-digit="5">5</button>
+                    <button type="button" class="pin-key" data-digit="6">6</button>
+                    <button type="button" class="pin-key" data-digit="7">7</button>
+                    <button type="button" class="pin-key" data-digit="8">8</button>
+                    <button type="button" class="pin-key" data-digit="9">9</button>
+                    <button type="button" class="pin-key pin-key-function" id="pinClear">C</button>
+                    <button type="button" class="pin-key" data-digit="0">0</button>
+                    <button type="button" class="pin-key pin-key-function" id="pinBackspace" aria-label="Letzte Ziffer löschen">⌫</button>
+                </div>
+
+                <p id="adminLoginStatus" class="status-message" role="status" aria-live="polite"></p>
+                <button id="adminLoginSubmit" class="pin-submit" type="submit" disabled>
+                    Anmelden <span aria-hidden="true">→</span>
+                </button>
+            </form>
+            <p class="form-note pin-security-note">Nach fünf falschen Eingaben wird die Anmeldung für 15 Minuten gesperrt.</p>
+        </div>
     `;
 
     const form = container.querySelector("#adminLoginForm");
     const pinInput = container.querySelector("#adminLoginPin");
     const status = container.querySelector("#adminLoginStatus");
     const submit = container.querySelector("#adminLoginSubmit");
+    const slots = [...container.querySelectorAll("[data-pin-slot]")];
+    let pin = "";
+
+    function updateDisplay() {
+        pinInput.value = pin;
+        slots.forEach((slot, index) => {
+            slot.classList.toggle("filled", index < pin.length);
+            slot.textContent = index < pin.length ? "•" : "";
+        });
+        submit.disabled = pin.length !== 4;
+    }
+
+    function addDigit(digit) {
+        if (pin.length >= 4) return;
+        pin += digit;
+        status.textContent = "";
+        updateDisplay();
+    }
+
+    container.querySelectorAll("[data-digit]").forEach((button) => {
+        button.addEventListener("click", () => addDigit(button.dataset.digit));
+    });
+
+    container.querySelector("#pinClear").addEventListener("click", () => {
+        pin = "";
+        status.textContent = "";
+        updateDisplay();
+    });
+
+    container.querySelector("#pinBackspace").addEventListener("click", () => {
+        pin = pin.slice(0, -1);
+        status.textContent = "";
+        updateDisplay();
+    });
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const pin = pinInput.value;
-
-        if (!/^\d{4}$/.test(pin)) {
-            status.textContent = "Die PIN muss genau vier Ziffern enthalten.";
-            pinInput.focus();
-            return;
-        }
+        if (!/^\\d{4}$/.test(pin)) return;
 
         submit.disabled = true;
         status.textContent = "Anmeldung wird geprüft …";
@@ -86,19 +130,17 @@ function renderLoginForm(container, onAuthenticated) {
         try {
             const result = await callAuth({ action: "login_admin", pin });
             sessionStorage.setItem(SESSION_KEY, result.session_token);
-            pinInput.value = "";
+            pin = "";
             onAuthenticated(result.member);
         } catch (error) {
             status.textContent = error.message;
-            pinInput.value = "";
-            pinInput.focus();
-            submit.disabled = false;
+            pin = "";
+            updateDisplay();
         }
     });
 
-    pinInput.focus();
+    updateDisplay();
 }
-
 export async function initializeAuth(container, onAuthenticated) {
     container.innerHTML = `
         <div class="form-header">
