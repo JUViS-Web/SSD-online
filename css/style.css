@@ -170,14 +170,151 @@ button:disabled {
 }
 
 
-/* PIN-Anmeldung */
-#adminLoginPin {
-    max-width: 260px;
-    min-height: 60px;
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 12px;
+
+
+/* SSD-PIN-Tastatur */
+#authSection {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 26px 22px 24px;
+}
+
+.pin-login {
+    max-width: 340px;
+    margin: 0 auto;
+}
+
+.pin-login-heading {
     text-align: center;
+    margin-bottom: 24px;
+}
+
+.pin-shield {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 12px;
+    border-radius: 14px;
+    background: #fff0f0;
+    color: var(--ssd-red);
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.pin-login-heading h2 {
+    margin-bottom: 6px;
+}
+
+.pin-login-heading p {
+    margin: 0;
+    color: #747984;
+    font-size: 14px;
+}
+
+#adminLoginForm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+#adminLoginPin {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pin-display {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin: 4px 0 12px;
+}
+
+.pin-dot {
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border: 1.8px solid #c9cdd4;
+    border-radius: 50%;
+    color: var(--ssd-red);
+    font-size: 27px;
+    line-height: 1;
+}
+
+.pin-dot.filled {
+    border-color: var(--ssd-red);
+    background: var(--ssd-red);
+}
+
+.pin-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    justify-content: center;
+    gap: 12px 16px;
+    margin: 4px auto 2px;
+}
+
+button.pin-key {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    min-height: 64px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid #e3bfc1;
+    border-radius: 50%;
+    background: #fff;
+    color: #333943;
+    font-size: 23px;
+    font-weight: 500;
+    box-shadow: 0 2px 6px rgba(80, 20, 25, 0.06);
+    transition: background 0.12s, color 0.12s, transform 0.12s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button.pin-key:active {
+    background: var(--ssd-red);
+    color: white;
+    transform: scale(0.94);
+}
+
+button.pin-key-function {
+    color: var(--ssd-red);
+    font-size: 19px;
+}
+
+button.pin-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 240px;
+    min-height: 48px;
+    margin: 8px auto 0;
+}
+
+button.pin-submit:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+#adminLoginStatus {
+    width: 100%;
+    min-height: 20px;
+    text-align: center;
+}
+
+.pin-security-note {
+    max-width: 300px;
+    margin: 18px auto 0;
+    text-align: center;
+    line-height: 1.45;
 }
 
 .dashboard-heading {
@@ -203,4 +340,16 @@ button.secondary-button {
     background: #eceef2;
     color: #30343b;
     font-size: 14px;
+}
+
+@media (max-width: 380px) {
+    .pin-keypad {
+        grid-template-columns: repeat(3, 58px);
+        gap: 10px 13px;
+    }
+    button.pin-key {
+        width: 58px;
+        height: 58px;
+        min-height: 58px;
+    }
 }
