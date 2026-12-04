@@ -1,12 +1,12 @@
-import { openProtocolForm } from "./protocol.js";
+import { initializeAuth } from "./auth.js";
 
-const newProtocolButton = document.getElementById("newProtocolButton");
+const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
 const protocolSection = document.getElementById("protocolSection");
 
-newProtocolButton.addEventListener("click", () => {
-    dashboard.hidden = true;
-    protocolSection.hidden = false;
+// Protokollfunktionen bleiben gesperrt, bis die PIN-Anmeldung fertig eingerichtet ist.
+dashboard.hidden = true;
+protocolSection.hidden = true;
+authSection.hidden = false;
 
-    openProtocolForm(protocolSection);
-});
+initializeAuth(authSection);
