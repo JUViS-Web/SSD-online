@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase.js?v=20261204-2";
 
 const AUTH_ENDPOINT = `${SUPABASE_URL}/functions/v1/ssd-auth`;
 const SESSION_KEY = "ssd_session_token";
