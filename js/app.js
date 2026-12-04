@@ -1,10 +1,12 @@
 import { initializeAuth, logoutAuth, refreshAuthSession } from "./auth.js?v=20261204-3";
+import { openProtocolForm } from "./protocol.js?v=20261204-4";
 
 const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
 const protocolSection = document.getElementById("protocolSection");
 const logoutButton = document.getElementById("logoutButton");
 const signedInAs = document.getElementById("signedInAs");
+const newProtocolButton = document.getElementById("newProtocolButton");
 
 let idleTimer;
 let lastSessionCheck = 0;
@@ -57,6 +59,12 @@ function resetIdleTimer() {
 });
 
 logoutButton.addEventListener("click", endSession);
+
+newProtocolButton.addEventListener("click", () => {
+    dashboard.hidden = true;
+    protocolSection.hidden = false;
+    openProtocolForm(protocolSection);
+});
 
 dashboard.hidden = true;
 protocolSection.hidden = true;
