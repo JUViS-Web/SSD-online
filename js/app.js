@@ -63,7 +63,7 @@ logoutButton.addEventListener("click", endSession);
 newProtocolButton.addEventListener("click", () => {
     dashboard.hidden = true;
     protocolSection.hidden = false;
-    openProtocolForm(protocolSection);
+    openProtocolForm(protocolSection, () => { protocolSection.hidden = true; dashboard.hidden = false; });
 });
 
 dashboard.hidden = true;
