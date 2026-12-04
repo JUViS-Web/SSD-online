@@ -144,3 +144,27 @@ button:active {
         padding: 32px;
     }
 }
+
+
+.security-note {
+    margin: 18px 0;
+    padding: 14px 16px;
+    border: 1px solid #ead4d5;
+    border-radius: 12px;
+    background: #fff7f7;
+    color: #6f252a;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.status-message {
+    min-height: 20px;
+    margin: 8px 0;
+    color: #8f1d24;
+    font-size: 14px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
