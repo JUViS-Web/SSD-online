@@ -1,6 +1,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase.js";
 
 const AUTH_ENDPOINT = `${SUPABASE_URL}/functions/v1/ssd-auth`;
+const SESSION_KEY = "ssd_session_token";
 
 async function callAuth(payload) {
     const response = await fetch(AUTH_ENDPOINT, {
@@ -21,12 +22,14 @@ async function callAuth(payload) {
 
     if (!response.ok) {
         const messages = {
-            INVALID_SETUP_KEY: "Der Ersteinrichtungsschlüssel ist nicht korrekt.",
-            PIN_TOO_WEAK: "Diese PIN ist zu leicht zu erraten. Bitte wähle eine andere vierstellige PIN.",
-            PIN_MUST_BE_FOUR_DIGITS: "Die PIN muss genau vier Ziffern enthalten.",
-            SETUP_ALREADY_COMPLETED: "Die Administrator-Ersteinrichtung wurde bereits abgeschlossen.",
-            ADMIN_SETUP_FAILED: "Der Administrator konnte nicht angelegt werden.",
-            SERVER_CONFIGURATION_ERROR: "Die Serverkonfiguration ist noch nicht vollständig."
+            PIN_MUST_BE_FOUR_DIGITS: "Bitte gib eine vierstellige PIN ein.",
+            INVALID_PIN: "Die PIN ist nicht korrekt.",
+            PIN_TEMPORARILY_LOCKED: "Zu viele Fehlversuche. Die Anmeldung ist vorübergehend gesperrt.",
+            SERVER_CONFIGURATION_ERROR: "Die Serverkonfiguration ist nicht vollständig.",
+            LOGIN_UNAVAILABLE: "Die Anmeldung ist momentan nicht verfügbar.",
+            SESSION_INVALID: "Deine Sitzung ist nicht mehr gültig.",
+            SESSION_EXPIRED: "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+            SESSION_CHECK_FAILED: "Die Sitzung konnte nicht geprüft werden."
         };
         throw new Error(messages[result.error] || "Die Anfrage konnte nicht verarbeitet werden.");
     }
@@ -34,148 +37,105 @@ async function callAuth(payload) {
     return result;
 }
 
-function renderLockedMessage(container) {
+function renderLoginForm(container, onAuthenticated) {
     container.innerHTML = `
         <div class="form-header">
-            <h2>SSD ist geschützt</h2>
-            <p>Die Administrator-Ersteinrichtung wurde bereits abgeschlossen.</p>
-        </div>
-        <div class="security-note">
-            Die Anmeldung mit persönlicher PIN wird als nächster Schritt eingerichtet.
-            Bis dahin bleiben die Protokollfunktionen gesperrt.
-        </div>
-    `;
-}
-
-function renderSetupForm(container) {
-    container.innerHTML = `
-        <div class="form-header">
-            <h2>Administrator einrichten</h2>
-            <p>Lege das erste Administratorkonto für SSD online an.</p>
+            <h2>Anmeldung</h2>
+            <p>Gib deine vierstellige Administrator-PIN ein.</p>
         </div>
 
-        <div class="security-note">
-            Der Einrichtungsschlüssel wird nur für diesen Vorgang verwendet.
-            Die PIN wird nicht im Klartext gespeichert.
-        </div>
-
-        <form id="adminSetupForm" autocomplete="off">
-            <label for="adminDisplayName">Anzeigename</label>
-            <input id="adminDisplayName" name="display_name" type="text"
-                value="Luca-Joel Schnieder" maxlength="100" required>
-
-            <label for="adminSetupKey">Ersteinrichtungsschlüssel</label>
-            <input id="adminSetupKey" name="setup_key" type="password"
-                autocomplete="off" required>
-
-            <label for="adminPin">Neue vierstellige Administrator-PIN</label>
-            <input id="adminPin" name="pin" type="password"
-                inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
-                autocomplete="new-password" required>
-
-            <label for="adminPinConfirm">PIN wiederholen</label>
-            <input id="adminPinConfirm" name="pin_confirm" type="password"
-                inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
-                autocomplete="new-password" required>
-
-            <p class="form-note">Keine einfachen Folgen oder vier gleichen Ziffern verwenden.</p>
-            <p id="adminSetupStatus" class="status-message" role="status" aria-live="polite"></p>
-
-            <button id="adminSetupSubmit" type="submit">Administrator anlegen</button>
+        <form id="adminLoginForm" autocomplete="off">
+            <label for="adminLoginPin">Administrator-PIN</label>
+            <input
+                id="adminLoginPin"
+                name="pin"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]{4}"
+                maxlength="4"
+                minlength="4"
+                autocomplete="off"
+                enterkeyhint="done"
+                aria-label="Vierstellige Administrator-PIN"
+                required
+            >
+            <p id="adminLoginStatus" class="status-message" role="status" aria-live="polite"></p>
+            <button id="adminLoginSubmit" type="submit">Anmelden</button>
         </form>
+        <p class="form-note">Der Zugang ist geschützt. Nach fünf falschen Eingaben wird die Anmeldung für 15 Minuten gesperrt.</p>
     `;
 
-    const form = container.querySelector("#adminSetupForm");
-    const status = container.querySelector("#adminSetupStatus");
-    const submit = container.querySelector("#adminSetupSubmit");
+    const form = container.querySelector("#adminLoginForm");
+    const pinInput = container.querySelector("#adminLoginPin");
+    const status = container.querySelector("#adminLoginStatus");
+    const submit = container.querySelector("#adminLoginSubmit");
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-
-        const displayName = form.elements.display_name.value.trim();
-        const setupKey = form.elements.setup_key.value;
-        const pin = form.elements.pin.value;
-        const pinConfirm = form.elements.pin_confirm.value;
+        const pin = pinInput.value;
 
         if (!/^\d{4}$/.test(pin)) {
             status.textContent = "Die PIN muss genau vier Ziffern enthalten.";
-            return;
-        }
-        if (pin !== pinConfirm) {
-            status.textContent = "Die beiden PIN-Eingaben stimmen nicht überein.";
-            return;
-        }
-        if (!setupKey) {
-            status.textContent = "Bitte gib den Ersteinrichtungsschlüssel ein.";
+            pinInput.focus();
             return;
         }
 
         submit.disabled = true;
-        status.textContent = "Administrator wird sicher angelegt …";
+        status.textContent = "Anmeldung wird geprüft …";
 
         try {
-            const result = await callAuth({
-                action: "setup_admin",
-                display_name: displayName,
-                setup_key: setupKey,
-                pin
-            });
-
-            form.reset();
-            container.innerHTML = `
-                <div class="form-header">
-                    <h2>Administrator angelegt</h2>
-                    <p>${escapeHtml(result.member.display_name)} wurde als Administrator eingerichtet.</p>
-                </div>
-                <div class="security-note">
-                    Entferne jetzt den Secret-Eintrag <strong>SSD_ADMIN_SETUP_KEY</strong>
-                    in Supabase unter Edge Functions → Secrets.
-                    Die PIN-Anmeldung wird anschließend als nächster Schritt eingerichtet.
-                    Bis dahin bleiben die Protokolle gesperrt.
-                </div>
-            `;
+            const result = await callAuth({ action: "login_admin", pin });
+            sessionStorage.setItem(SESSION_KEY, result.session_token);
+            pinInput.value = "";
+            onAuthenticated(result.member);
         } catch (error) {
             status.textContent = error.message;
+            pinInput.value = "";
+            pinInput.focus();
             submit.disabled = false;
         }
     });
+
+    pinInput.focus();
 }
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-}
-
-export async function initializeAuth(container) {
+export async function initializeAuth(container, onAuthenticated) {
     container.innerHTML = `
         <div class="form-header">
             <h2>SSD online</h2>
             <p>Sicherer Zugang zum Schulsanitätsdienst</p>
         </div>
-        <p class="status-message">Verbindungsstatus wird geprüft …</p>
+        <p class="status-message">Anmeldestatus wird geprüft …</p>
     `;
 
-    try {
-        const result = await callAuth({ action: "check_setup" });
-        if (result.setup_required) {
-            renderSetupForm(container);
-        } else {
-            renderLockedMessage(container);
+    const existingToken = sessionStorage.getItem(SESSION_KEY);
+    if (existingToken) {
+        try {
+            const result = await callAuth({
+                action: "validate_session",
+                session_token: existingToken
+            });
+            if (result.valid) {
+                onAuthenticated(result.member);
+                return;
+            }
+        } catch {
+            sessionStorage.removeItem(SESSION_KEY);
         }
-    } catch {
-        container.innerHTML = `
-            <div class="form-header">
-                <h2>Verbindung nicht möglich</h2>
-                <p>Der Einrichtungsstatus konnte nicht geprüft werden.</p>
-            </div>
-            <div class="security-note">
-                Bitte lade die Seite erneut. Die Protokollfunktionen bleiben aus Sicherheitsgründen gesperrt.
-            </div>
-        `;
+    }
+
+    renderLoginForm(container, onAuthenticated);
+}
+
+export async function logoutAuth() {
+    const token = sessionStorage.getItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+
+    if (token) {
+        try {
+            await callAuth({ action: "logout", session_token: token });
+        } catch {
+            // Die lokale Sitzung bleibt auch dann gelöscht, wenn der Server nicht erreichbar ist.
+        }
     }
 }
