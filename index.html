@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -8,30 +7,25 @@
     <title>SSD online – Schulsanitätsdienst</title>
 
     <link rel="stylesheet" href="css/style.css">
-
     <script type="module" src="js/app.js"></script>
 </head>
 
 <body>
-
     <header class="app-header">
         <h1>SSD online</h1>
         <p>Schulsanitätsdienst</p>
     </header>
 
     <main id="app">
-        <section id="dashboard">
+        <section id="authSection" aria-live="polite"></section>
+
+        <section id="dashboard" hidden>
             <h2>Übersicht</h2>
             <p>Willkommen beim digitalen SSD-Protokollsystem.</p>
-
-            <button id="newProtocolButton">
-                Neues Einsatzprotokoll
-            </button>
+            <button id="newProtocolButton">Neues Einsatzprotokoll</button>
         </section>
 
-        <section id="protocolSection" hidden>
-        </section>
+        <section id="protocolSection" hidden></section>
     </main>
-
 </body>
 </html>
