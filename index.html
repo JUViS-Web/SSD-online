@@ -20,7 +20,13 @@
         <section id="authSection" aria-live="polite"></section>
 
         <section id="dashboard" hidden>
-            <h2>Übersicht</h2>
+            <div class="dashboard-heading">
+                <div>
+                    <h2>Übersicht</h2>
+                    <p id="signedInAs" class="form-note">Angemeldet</p>
+                </div>
+                <button id="logoutButton" class="secondary-button" type="button">Abmelden</button>
+            </div>
             <p>Willkommen beim digitalen SSD-Protokollsystem.</p>
             <button id="newProtocolButton">Neues Einsatzprotokoll</button>
         </section>
