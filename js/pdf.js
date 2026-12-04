@@ -1,100 +1,50 @@
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-}
+import { jsPDF } from "https://cdn.jsdelivr.net/npm/jspdf@3.0.1/+esm";
 
 export function exportProtocolAsPDF(protocol) {
-    const printWindow = window.open("", "_blank");
+    const pdf = new jsPDF();
 
-    if (!printWindow) {
-        alert("Bitte erlaube Pop-ups für den PDF-Export.");
-        return;
+    let y = 25;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(20);
+    pdf.setTextColor(179, 38, 45);
+    pdf.text("SSD – Einsatzprotokoll", 20, y);
+
+    y += 15;
+
+    pdf.setTextColor(30, 30, 30);
+
+    function addField(title, value) {
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(11);
+        pdf.text(title, 20, y);
+
+        y += 7;
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(11);
+
+        const lines = pdf.splitTextToSize(
+            String(value || "Keine Angabe"),
+            170
+        );
+
+        if (y + lines.length * 6 > 275) {
+            pdf.addPage();
+            y = 20;
+        }
+
+        pdf.text(lines, 20, y);
+        y += lines.length * 6 + 9;
     }
 
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html lang="de">
-        <head>
-            <meta charset="UTF-8">
-            <title>SSD-Einsatzprotokoll</title>
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    padding: 30px;
-                    color: #222;
-                }
+    addField("Datum", protocol.date);
+    addField("Uhrzeit", protocol.time);
+    addField("Einsatzort", protocol.location);
+    addField("Betroffene Person", protocol.person);
+    addField("Einsatzgrund", protocol.reason);
+    addField("Maßnahmen und Verlauf", protocol.description);
+    addField("Eingesetzte SSD-Mitglieder", protocol.helpers);
 
-                h1 {
-                    color: #b3262d;
-                }
-
-                .field {
-                    margin: 18px 0;
-                    border-bottom: 1px solid #ddd;
-                    padding-bottom: 10px;
-                }
-
-                strong {
-                    display: block;
-                    margin-bottom: 5px;
-                }
-
-                @media print {
-                    body {
-                        padding: 0;
-                    }
-                }
-            </style>
-        </head>
-        <body>
-            <h1>SSD – Einsatzprotokoll</h1>
-
-            <div class="field">
-                <strong>Datum</strong>
-                ${escapeHTML(protocol.date)}
-            </div>
-
-            <div class="field">
-                <strong>Uhrzeit</strong>
-                ${escapeHTML(protocol.time)}
-            </div>
-
-            <div class="field">
-                <strong>Einsatzort</strong>
-                ${escapeHTML(protocol.location)}
-            </div>
-
-            <div class="field">
-                <strong>Betroffene Person</strong>
-                ${escapeHTML(protocol.person)}
-            </div>
-
-            <div class="field">
-                <strong>Einsatzgrund</strong>
-                ${escapeHTML(protocol.reason)}
-            </div>
-
-            <div class="field">
-                <strong>Maßnahmen und Verlauf</strong>
-                ${escapeHTML(protocol.description)}
-            </div>
-
-            <div class="field">
-                <strong>SSD-Mitglieder</strong>
-                ${escapeHTML(protocol.helpers)}
-            </div>
-        </body>
-        </html>
-    `);
-
-    printWindow.document.close();
-
-    printWindow.onload = () => {
-        printWindow.print();
-    };
+    pdf.save("SSD-Einsatzprotokoll.pdf");
 }
