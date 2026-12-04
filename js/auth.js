@@ -73,9 +73,6 @@ function renderLoginForm(container, onAuthenticated) {
                 </div>
 
                 <p id="adminLoginStatus" class="status-message" role="status" aria-live="polite"></p>
-                <button id="adminLoginSubmit" class="pin-submit" type="submit" disabled>
-                    Anmelden <span aria-hidden="true">→</span>
-                </button>
             </form>
             <p class="form-note pin-security-note">Nach fünf falschen Eingaben wird die Anmeldung für 15 Minuten gesperrt.</p>
         </div>
@@ -84,9 +81,10 @@ function renderLoginForm(container, onAuthenticated) {
     const form = container.querySelector("#adminLoginForm");
     const pinInput = container.querySelector("#adminLoginPin");
     const status = container.querySelector("#adminLoginStatus");
-    const submit = container.querySelector("#adminLoginSubmit");
     const slots = [...container.querySelectorAll("[data-pin-slot]")];
+    const keypadButtons = [...container.querySelectorAll(".pin-key")];
     let pin = "";
+    let isAuthenticating = false;
 
     function updateDisplay() {
         pinInput.value = pin;
@@ -94,37 +92,19 @@ function renderLoginForm(container, onAuthenticated) {
             slot.classList.toggle("filled", index < pin.length);
             slot.textContent = index < pin.length ? "•" : "";
         });
-        submit.disabled = pin.length !== 4;
     }
 
-    function addDigit(digit) {
-        if (pin.length >= 4) return;
-        pin += digit;
-        status.textContent = "";
-        updateDisplay();
+    function setKeypadDisabled(disabled) {
+        keypadButtons.forEach((button) => {
+            button.disabled = disabled;
+        });
     }
 
-    container.querySelectorAll("[data-digit]").forEach((button) => {
-        button.addEventListener("click", () => addDigit(button.dataset.digit));
-    });
+    async function login() {
+        if (isAuthenticating || !/^\d{4}$/.test(pin)) return;
 
-    container.querySelector("#pinClear").addEventListener("click", () => {
-        pin = "";
-        status.textContent = "";
-        updateDisplay();
-    });
-
-    container.querySelector("#pinBackspace").addEventListener("click", () => {
-        pin = pin.slice(0, -1);
-        status.textContent = "";
-        updateDisplay();
-    });
-
-    form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (!/^\\d{4}$/.test(pin)) return;
-
-        submit.disabled = true;
+        isAuthenticating = true;
+        setKeypadDisabled(true);
         status.textContent = "Anmeldung wird geprüft …";
 
         try {
@@ -133,14 +113,48 @@ function renderLoginForm(container, onAuthenticated) {
             pin = "";
             onAuthenticated(result.member);
         } catch (error) {
-            status.textContent = error.message;
             pin = "";
             updateDisplay();
+            status.textContent = error.message;
+        } finally {
+            isAuthenticating = false;
+            setKeypadDisabled(false);
         }
+    }
+
+    function addDigit(digit) {
+        if (isAuthenticating || pin.length >= 4) return;
+        pin += digit;
+        status.textContent = "";
+        updateDisplay();
+
+        if (pin.length === 4) {
+            login();
+        }
+    }
+
+    container.querySelectorAll("[data-digit]").forEach((button) => {
+        button.addEventListener("click", () => addDigit(button.dataset.digit));
     });
 
+    container.querySelector("#pinClear").addEventListener("click", () => {
+        if (isAuthenticating) return;
+        pin = "";
+        status.textContent = "";
+        updateDisplay();
+    });
+
+    container.querySelector("#pinBackspace").addEventListener("click", () => {
+        if (isAuthenticating) return;
+        pin = pin.slice(0, -1);
+        status.textContent = "";
+        updateDisplay();
+    });
+
+    form.addEventListener("submit", (event) => event.preventDefault());
     updateDisplay();
 }
+
 export async function initializeAuth(container, onAuthenticated) {
     container.innerHTML = `
         <div class="form-header">
