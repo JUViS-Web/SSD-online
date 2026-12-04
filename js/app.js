@@ -1,4 +1,4 @@
-import { initializeAuth, logoutAuth, refreshAuthSession } from "./auth.js?v=20261204-2";
+import { initializeAuth, logoutAuth, refreshAuthSession } from "./auth.js?v=20261204-3";
 
 const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
