@@ -1,4 +1,4 @@
-import { initializeAuth, logoutAuth } from "./auth.js";
+import { initializeAuth, logoutAuth, refreshAuthSession } from "./auth.js";
 
 const authSection = document.getElementById("authSection");
 const dashboard = document.getElementById("dashboard");
@@ -7,6 +7,8 @@ const logoutButton = document.getElementById("logoutButton");
 const signedInAs = document.getElementById("signedInAs");
 
 let idleTimer;
+let lastSessionCheck = 0;
+let sessionCheckRunning = false;
 
 function showDashboard(member) {
     authSection.hidden = true;
@@ -16,6 +18,7 @@ function showDashboard(member) {
         ? `Angemeldet als ${member.display_name}`
         : "Angemeldet";
 
+    lastSessionCheck = Date.now();
     resetIdleTimer();
 }
 
@@ -39,7 +42,17 @@ function resetIdleTimer() {
 
 ["pointerdown", "keydown", "touchstart"].forEach((eventName) => {
     document.addEventListener(eventName, () => {
-        if (!dashboard.hidden) resetIdleTimer();
+        if (dashboard.hidden) return;
+        resetIdleTimer();
+
+        const now = Date.now();
+        if (now - lastSessionCheck < 4 * 60 * 1000 || sessionCheckRunning) return;
+
+        sessionCheckRunning = true;
+        refreshAuthSession()
+            .then(() => { lastSessionCheck = Date.now(); })
+            .catch(endSession)
+            .finally(() => { sessionCheckRunning = false; });
     }, { passive: true });
 });
 
